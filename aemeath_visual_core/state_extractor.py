@@ -12,9 +12,12 @@ class StateExtractor:
     def __init__(self, config: dict[str, Any]):
         self.config = config
 
-    async def extract(self, context_text: str, known: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def extract(self, context_text: str, known: dict[str, Any] | None = None,
+                      provider=None) -> dict[str, Any]:
+        if not context_text.strip():
+            return {}
         key = str(self.config.get("deepseek_api_key", ""))
-        if not key or not context_text.strip():
+        if provider is None and not key:
             return {}
         base = str(self.config.get("deepseek_base_url", "https://api.deepseek.com/v1")).rstrip("/")
         model = str(self.config.get("deepseek_model", "deepseek-chat"))
@@ -27,26 +30,34 @@ class StateExtractor:
             f"已知时间轴信息：{json.dumps(known, ensure_ascii=False)}。"
             f"最近对话：\n{context_text[:6000]}"
         )
-        payload = {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.1,
-            "max_tokens": 500,
-            "response_format": {"type": "json_object"},
-        }
-        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f"{base}/chat/completions", headers=headers, json=payload,
-                    timeout=aiohttp.ClientTimeout(total=60),
-                ) as resp:
-                    data = await resp.json(content_type=None)
-                    if resp.status != 200:
-                        return {}
-            text = str(data.get("choices", [{}])[0].get("message", {}).get("content", "") or "")
-        except Exception:
-            return {}
+        text = ""
+        if provider is not None:
+            try:
+                response = await provider.text_chat(prompt=prompt)
+                text = str(getattr(response, "completion_text", "") or "")
+            except Exception:
+                return {}
+        else:
+            payload = {
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.1,
+                "max_tokens": 500,
+                "response_format": {"type": "json_object"},
+            }
+            headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+            try:
+                async with aiohttp.ClientSession() as session:
+                    async with session.post(
+                        f"{base}/chat/completions", headers=headers, json=payload,
+                        timeout=aiohttp.ClientTimeout(total=60),
+                    ) as resp:
+                        data = await resp.json(content_type=None)
+                        if resp.status != 200:
+                            return {}
+                text = str(data.get("choices", [{}])[0].get("message", {}).get("content", "") or "")
+            except Exception:
+                return {}
         text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.I)
         start, end = text.find("{"), text.rfind("}")
         if start < 0 or end <= start:
