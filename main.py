@@ -463,7 +463,7 @@ class AemeathVisualIdentityPlugin(Star):
             return ""
         text = re.sub(r"^```(?:text|markdown)?\s*|\s*```$", "", text, flags=re.I | re.M).strip()
         text = re.sub(r"^(?:画面描述|生图提示词|prompt)\s*[:：]\s*", "", text, flags=re.I).strip()
-        return text[:800]
+        return text[:3000]
 
     async def generate_tool_image(self, umo: str, prompt: str, ids: list[str] | None = None,
                                   roles: list[str] | None = None, write_prompt: bool = False) -> dict:
@@ -472,7 +472,7 @@ class AemeathVisualIdentityPlugin(Star):
         if write_prompt and self.config.get("prompt_writer_enabled", True):
             written = await self._write_image_prompt(umo, prompt, context)
             if written:
-                logger.info("[aemeath_visual] 模型改写生图 prompt 完成: %s", written[:120])
+                logger.info("[aemeath_visual] 模型改写生图 prompt 完成: %s", written[:1000])
                 prompt = written
         request = {
             "prompt_text": prompt,
