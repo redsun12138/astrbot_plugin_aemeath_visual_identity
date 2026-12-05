@@ -1,6 +1,6 @@
 name: astrbot_plugin_aemeath_visual_identity
 display_name: 爱弥斯·视觉身份
-version: 0.6.11
+version: 0.6.12
 desc: 爱弥斯视觉身份、异步图片工具与 amo 状态字段
 author: redsun12138
 repo: https://github.com/redsun12138/astrbot_plugin_aemeath_visual_identity
