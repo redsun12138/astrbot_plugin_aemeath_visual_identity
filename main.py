@@ -466,7 +466,8 @@ class AemeathVisualIdentityPlugin(Star):
         return text[:3000]
 
     async def generate_tool_image(self, umo: str, prompt: str, ids: list[str] | None = None,
-                                  roles: list[str] | None = None, write_prompt: bool = False) -> dict:
+                                  roles: list[str] | None = None, write_prompt: bool = False,
+                                  model: str = "") -> dict:
         """工具生图的共享执行入口：桥和 LLM tool 都走这里。"""
         context = await self._amo_visual_context(umo)
         if write_prompt and self.config.get("prompt_writer_enabled", True):
@@ -481,6 +482,7 @@ class AemeathVisualIdentityPlugin(Star):
             "session_key": umo,
             "reference_ids": ids or [],
             "reference_roles": roles or ["identity"],
+            "model": str(model or "").strip(),
         }
         request.update(context)
         logger.info(
