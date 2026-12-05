@@ -557,7 +557,10 @@ class AemeathVisualIdentityPlugin(Star):
                 best_score = -1.0
                 used = 0
                 for _ in range(candidates):
-                    path, backend = await self.imagegen.generate(prompt, refs, str(self.config.get("image_size", "1024x1536")))
+                    path, backend = await self.imagegen.generate(
+                        prompt, refs, str(self.config.get("image_size", "1024x1536")),
+                        provider=await self.image_provider(),
+                    )
                     used += 1
                     score = -1.0
                     if self.config.get("quality_check", True):
