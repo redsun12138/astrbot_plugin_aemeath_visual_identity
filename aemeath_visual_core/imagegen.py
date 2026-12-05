@@ -48,21 +48,36 @@ class ImageGenerator:
         key = str(self.config.get("gpt_image_api_key", ""))
         base = str(self.config.get("gpt_image_base_url", "https://qacn.dashun9527.com/v1")).rstrip("/")
         model = str(model or self.config.get("gpt_image_model", "gpt-image-2"))
+        cfg = {}
         if provider is not None:
             try:
                 cfg = getattr(provider, "provider_config", None) or {}
-                key = str(cfg.get("api_key") or cfg.get("key") or key)
-                if isinstance(cfg.get("key"), list):
-                    key = str((cfg.get("key") or [""])[0])
-                base = str(cfg.get("api_base") or base).rstrip("/")
+                for field in ("api_key", "key", "api_keys", "keys", "token", "access_token", "api_token"):
+                    value = cfg.get(field)
+                    if isinstance(value, list) and value:
+                        value = value[0]
+                    if isinstance(value, dict):
+                        value = next((v for v in value.values() if v), "")
+                    if value:
+                        key = str(value)
+                        break
+                for field in ("api_base", "base_url", "base", "endpoint"):
+                    if cfg.get(field):
+                        base = str(cfg[field]).rstrip("/")
+                        break
                 model = str(
-                    getattr(provider, "get_model", lambda: "")() or model
+                    getattr(provider, "get_model", lambda: "")()
+                    or cfg.get("model")
+                    or model
                 )
             except Exception:
                 pass
         size = size or str(self.config.get("image_size", "1024x1536"))
         if not key:
-            raise ImageGenerationError("gpt-image API Key 未配置")
+            raise ImageGenerationError(
+                "gpt-image API Key 未配置（provider=%s, config_keys=%s）"
+                % (bool(provider), sorted(cfg.keys())[:30])
+            )
         headers = {"Authorization": f"Bearer {key}"}
         timeout = aiohttp.ClientTimeout(total=300)
         async with aiohttp.ClientSession(timeout=timeout) as session:
