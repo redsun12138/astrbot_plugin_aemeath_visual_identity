@@ -202,7 +202,10 @@ class AemeathVisualIdentityPlugin(Star):
         return self.provider_by_id(str(self.config.get("state_provider_id", "") or ""))
 
     def image_provider(self):
-        return self.provider_by_id(str(self.config.get("gpt_image_provider_id", "") or ""))
+        value = str(self.config.get("gpt_image_provider_id", "") or "")
+        provider = self.provider_by_id(value)
+        logger.info("[aemeath_visual] 生图 Provider 解析: %s -> %s", value, bool(provider))
+        return provider
 
     def _lock(self, umo: str) -> asyncio.Lock:
         return self._locks.setdefault(umo, asyncio.Lock())
