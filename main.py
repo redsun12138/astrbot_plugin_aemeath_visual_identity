@@ -67,7 +67,6 @@ class AemeathVisualIdentityPlugin(Star):
         self._locks: dict[str, asyncio.Lock] = {}
         self.extension_api = VisualIdentityAPI(self)
         register_visual_api(self.extension_api)
-        self._register_image_settings_api()
         try:
             from astrbot.core.provider.register import llm_tools
             names = [str(getattr(tool, "name", "") or "") for tool in getattr(llm_tools, "func_list", ())]
