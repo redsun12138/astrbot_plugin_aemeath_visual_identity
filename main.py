@@ -203,6 +203,27 @@ class AemeathVisualIdentityPlugin(Star):
                         )
                 except Exception:
                     continue
+        raw_configs = []
+        for attr in ("providers_config", "provider_sources_config"):
+            value = getattr(manager, attr, None) if manager is not None else None
+            if isinstance(value, list):
+                raw_configs.extend(value)
+        for config in raw_configs:
+            if not isinstance(config, dict):
+                continue
+            pid = str(config.get("id") or "").strip()
+            model = str(config.get("model") or "").strip()
+            display = pid + ("/" + model if model else "")
+            if value in (pid, display) or value in candidates:
+                from types import SimpleNamespace
+                logger.info(
+                    "[aemeath_visual] Provider 配置数组命中: %s keys=%s",
+                    value, sorted(config.keys())[:24],
+                )
+                return SimpleNamespace(
+                    provider_config=config,
+                    get_model=lambda cfg=config: cfg.get("model", ""),
+                )
         for provider in providers:
             try:
                 meta = provider.meta() if callable(getattr(provider, "meta", None)) else None
