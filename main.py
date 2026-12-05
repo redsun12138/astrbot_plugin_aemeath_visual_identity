@@ -153,6 +153,24 @@ class AemeathVisualIdentityPlugin(Star):
             return jsonify({"ok": False, "error": str(exc)[:160]})
         return jsonify({"ok": True, "provider_id": provider_id, "model": model})
 
+    def provider_by_id(self, provider_id: str):
+        provider_id = str(provider_id or "").strip()
+        if not provider_id:
+            return None
+        getter = getattr(self.context, "get_provider_by_id", None)
+        if not callable(getter):
+            return None
+        try:
+            return getter(provider_id)
+        except Exception:
+            return None
+
+    def vision_provider(self):
+        return self.provider_by_id(str(self.config.get("vision_provider_id", "") or ""))
+
+    def state_provider(self):
+        return self.provider_by_id(str(self.config.get("state_provider_id", "") or ""))
+
     def image_provider(self):
         provider_id = str(self.config.get("gpt_image_provider_id", "") or "").strip()
         if not provider_id:
@@ -344,7 +362,7 @@ class AemeathVisualIdentityPlugin(Star):
                         life[key] = memory[key]
                 life["context_memory_source"] = memory.get("source", "context_ai")
             if deepseek_context and any(not life.get(k) for k in ("activity", "location", "outfit")):
-                extracted = await self.state_extractor.extract(deepseek_context, life)
+                extracted = await self.state_extractor.extract(deepseek_context, life, provider=self.state_provider())
                 if extracted and hasattr(self.store, "save_visual_memory"):
                     self.store.save_visual_memory(umo, extracted)
                     for key in ("activity", "location", "outfit", "mood"):
@@ -356,7 +374,7 @@ class AemeathVisualIdentityPlugin(Star):
             planned_outfit = ""
             if self.config.get("planner_enabled", False):
                 try:
-                    plan = await self.vision.plan(data, scene or (event.message_str or ""), life)
+                    plan = await self.vision.plan(data, scene or (event.message_str or ""), life, provider=self.vision_provider())
                     scene = str(plan.get("scene") or scene or "").strip()
                     pose = str(plan.get("pose") or "").strip()
                     planned_outfit = str(plan.get("outfit") or current).strip()
@@ -406,7 +424,7 @@ class AemeathVisualIdentityPlugin(Star):
                     score = -1.0
                     if self.config.get("quality_check", True):
                         try:
-                            report = await self.vision.compare(path, refs)
+                            report = await self.vision.compare(path, refs, provider=self.vision_provider())
                             raw = report.get("same_character", report.get("score", -1))
                             score = float(raw) if str(raw).replace(".", "", 1).isdigit() else -1.0
                         except Exception as exc:
@@ -688,7 +706,7 @@ class AemeathVisualIdentityPlugin(Star):
             event.stop_event()
             try:
                 image = await download_image(sources[0], self.data_dir / "images" / "inputs")
-                report = await self.vision.compare(image, self.store.current_refs())
+                report = await self.vision.compare(image, self.store.current_refs(), provider=self.vision_provider())
                 yield event.plain_result("像不像：" + json.dumps(report, ensure_ascii=False)[:900])
             except Exception as exc:
                 yield event.plain_result(f"比对失败：{str(exc)[:180]}")
@@ -764,7 +782,7 @@ class AemeathVisualIdentityPlugin(Star):
             text += "\n" + "\n".join(line for line in ctx if line)
         context = (await self._conversation_context(event.unified_msg_origin)) or self._recent_state_answer(event.unified_msg_origin)
         if context:
-            extracted = await self.state_extractor.extract(context, life)
+            extracted = await self.state_extractor.extract(context, life, provider=self.state_provider())
             if extracted:
                 if hasattr(self.store, "save_visual_memory"):
                     self.store.save_visual_memory(event.unified_msg_origin, extracted)
@@ -839,7 +857,7 @@ class AemeathVisualIdentityPlugin(Star):
         try:
             image = await download_image(sources[0], self.data_dir / "images" / "inputs")
             refs = self.store.current_refs()
-            report = await self.vision.compare(image, refs)
+            report = await self.vision.compare(image, refs, provider=self.vision_provider())
             yield event.plain_result(
                 "像不像：" + json.dumps(report, ensure_ascii=False)[:900]
             )
@@ -862,7 +880,7 @@ class AemeathVisualIdentityPlugin(Star):
             dest = self.store.outfits_dir / (re.sub(r"[^\w\u4e00-\u9fff.-]+", "_", name)[:60] + ".png")
             dest.write_bytes(image.read_bytes())
             try:
-                report = await self.vision.analyze_identity(dest)
+                report = await self.vision.analyze_identity(dest, provider=self.vision_provider())
                 desc = json.dumps(report, ensure_ascii=False)[:500]
             except Exception:
                 desc = "用户上传造型，未分析"
@@ -897,7 +915,7 @@ class AemeathVisualIdentityPlugin(Star):
         errors = []
         for image in images:
             try:
-                result = await self.vision.analyze_identity(image)
+                result = await self.vision.analyze_identity(image, provider=self.vision_provider())
                 for k, v in result.items():
                     if v and str(v).lower() != "unknown" and k not in features:
                         features[k] = v
