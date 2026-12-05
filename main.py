@@ -153,6 +153,18 @@ class AemeathVisualIdentityPlugin(Star):
             return jsonify({"ok": False, "error": str(exc)[:160]})
         return jsonify({"ok": True, "provider_id": provider_id, "model": model})
 
+    def image_provider(self):
+        provider_id = str(self.config.get("gpt_image_provider_id", "") or "").strip()
+        if not provider_id:
+            return None
+        getter = getattr(self.context, "get_provider_by_id", None)
+        if not callable(getter):
+            return None
+        try:
+            return getter(provider_id)
+        except Exception:
+            return None
+
     def _lock(self, umo: str) -> asyncio.Lock:
         return self._locks.setdefault(umo, asyncio.Lock())
 
