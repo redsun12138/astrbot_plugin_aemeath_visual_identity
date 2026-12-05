@@ -67,6 +67,7 @@ class AemeathVisualIdentityPlugin(Star):
         self._locks: dict[str, asyncio.Lock] = {}
         self.extension_api = VisualIdentityAPI(self)
         register_visual_api(self.extension_api)
+        self._register_image_settings_api()
         try:
             from astrbot.core.provider.register import llm_tools
             names = [str(getattr(tool, "name", "") or "") for tool in getattr(llm_tools, "func_list", ())]
@@ -74,6 +75,84 @@ class AemeathVisualIdentityPlugin(Star):
         except Exception as exc:
             logger.warning("[aemeath_visual] 读取 LLM 工具表失败: %s", exc)
         logger.info("[aemeath_visual] 视觉身份插件已加载，官方素材 %s 张", len(self.store.official_images()))
+
+    def _register_image_settings_api(self) -> None:
+        try:
+            self.context.register_web_api(
+                "/image_settings", self.api_image_settings, ["GET"], "生图设置"
+            )
+            self.context.register_web_api(
+                "/image_settings/save", self.api_image_settings_save, ["POST"], "保存生图设置"
+            )
+        except Exception as exc:
+            logger.warning("[aemeath_visual] 注册生图设置 API 失败: %s", exc)
+
+    def _provider_items(self):
+        items = []
+        try:
+            providers = list(self.context.get_all_providers() or [])
+        except Exception:
+            providers = []
+        for provider in providers:
+            try:
+                meta = provider.meta() if callable(getattr(provider, "meta", None)) else None
+            except Exception:
+                meta = None
+            identifier = str(
+                getattr(meta, "id", "")
+                or getattr(provider, "id", "")
+                or (getattr(meta, "provider_id", "") if meta else "")
+            ).strip()
+            if not identifier:
+                continue
+            name = str(
+                getattr(meta, "name", "")
+                or getattr(meta, "label", "")
+                or identifier
+            ).strip()
+            items.append({"provider": provider, "id": identifier, "name": name})
+        return items
+
+    async def api_image_settings(self):
+        from quart import jsonify
+
+        providers = []
+        for item in self._provider_items():
+            provider = item["provider"]
+            models = []
+            getter = getattr(provider, "get_models", None)
+            if callable(getter):
+                try:
+                    models = await asyncio.wait_for(getter(), timeout=8)
+                except Exception:
+                    models = []
+            providers.append({
+                "id": item["id"],
+                "name": item["name"],
+                "models": [str(m) for m in (models or []) if str(m).strip()][:300],
+            })
+        return jsonify({
+            "ok": True,
+            "providers": providers,
+            "provider_id": str(self.config.get("gpt_image_provider_id", "") or ""),
+            "model": str(self.config.get("gpt_image_model", "") or ""),
+        })
+
+    async def api_image_settings_save(self):
+        from quart import jsonify, request
+
+        body = await request.get_json() or {}
+        provider_id = str(body.get("provider_id") or "").strip()
+        model = str(body.get("model") or "").strip()
+        if not model:
+            return jsonify({"ok": False, "error": "模型不能为空"})
+        try:
+            self.config["gpt_image_provider_id"] = provider_id
+            self.config["gpt_image_model"] = model
+            self.config.save_config()
+        except Exception as exc:
+            return jsonify({"ok": False, "error": str(exc)[:160]})
+        return jsonify({"ok": True, "provider_id": provider_id, "model": model})
 
     def _lock(self, umo: str) -> asyncio.Lock:
         return self._locks.setdefault(umo, asyncio.Lock())
