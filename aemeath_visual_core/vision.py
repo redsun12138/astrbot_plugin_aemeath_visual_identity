@@ -31,32 +31,45 @@ class VisionService:
     def __init__(self, config: dict[str, Any]):
         self.config = config
 
-    async def analyze_identity(self, image: Path) -> dict[str, Any]:
-        provider = str(self.config.get("vision_provider", "claude")).lower()
-        if provider == "mimo":
+    async def analyze_identity(self, image: Path, provider=None) -> dict[str, Any]:
+        if provider is not None:
+            return _extract_json(await self._provider_multi(provider, [image], FEATURE_PROMPT))
+        provider_name = str(self.config.get("vision_provider", "claude")).lower()
+        if provider_name == "mimo":
             text = await self._mimo(image, FEATURE_PROMPT)
-        elif provider == "deepseek":
+        elif provider_name == "deepseek":
             text = await self._deepseek(image, FEATURE_PROMPT)
         else:
             text = await self._claude(image, FEATURE_PROMPT)
         return _extract_json(text)
 
-    async def compare(self, image: Path, refs: list[Path]) -> dict[str, Any]:
+    async def compare(self, image: Path, refs: list[Path], provider=None) -> dict[str, Any]:
         prompt = (
             "比较图一（用户图）与后续官方参考图，判断图一角色是否像同一个角色。"
             "只输出 JSON：same_character(0-1), hair, eyes, ornament, face, outfit, differences, conclusion。"
             "这是语义比较，不是人脸身份鉴定。"
         )
-        provider = str(self.config.get("vision_provider", "claude")).lower()
-        if provider == "mimo":
+        if provider is not None:
+            return _extract_json(await self._provider_multi(provider, [image] + refs, prompt))
+        provider_name = str(self.config.get("vision_provider", "claude")).lower()
+        if provider_name == "mimo":
             text = await self._mimo_multi([image] + refs, prompt)
-        elif provider == "deepseek":
+        elif provider_name == "deepseek":
             text = await self._deepseek_multi([image] + refs, prompt)
         else:
             text = await self._claude_multi([image] + refs, prompt)
         return _extract_json(text)
 
-    async def plan(self, identity: dict[str, Any], request: str, life_state: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def _provider_multi(self, provider, images: list[Path], prompt: str) -> str:
+        urls = []
+        for path in images:
+            urls.append(
+                "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+            )
+        response = await provider.text_chat(prompt=prompt, image_urls=urls)
+        return str(getattr(response, "completion_text", "") or "").strip()
+
+    async def plan(self, identity: dict[str, Any], request: str, life_state: dict[str, Any] | None = None, provider=None) -> dict[str, Any]:
         """让文本模型决定这次生成什么场景/姿势/服装。"""
         fixed = identity.get("fixed", {})
         life = life_state if isinstance(life_state, dict) else {}
@@ -80,11 +93,15 @@ class VisionService:
             "只允许为画面补足姿势、镜头、光线和自然细节。"
             "服装可以是当前造型；姿势不要固定站立。"
         )
-        provider = str(self.config.get("vision_provider", "claude")).lower()
-        if provider == "deepseek":
-            text = await self._deepseek_text(prompt)
+        if provider is not None:
+            response = await provider.text_chat(prompt=prompt)
+            text = str(getattr(response, "completion_text", "") or "").strip()
         else:
-            text = await self._mimo_text(prompt)
+            provider_name = str(self.config.get("vision_provider", "claude")).lower()
+            if provider_name == "deepseek":
+                text = await self._deepseek_text(prompt)
+            else:
+                text = await self._mimo_text(prompt)
         return _extract_json(text)
 
     async def _deepseek_multi(self, images: list[Path], prompt: str) -> str:
