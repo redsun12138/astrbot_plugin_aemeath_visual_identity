@@ -1,4 +1,4 @@
-"""Public delegation API for Private Companion 6.5.6 / 7.0 image hosts."""
+﻿"""Public delegation API for Private Companion 6.5.6 / 7.0 image hosts."""
 from __future__ import annotations
 
 import time
@@ -116,7 +116,7 @@ class VisualIdentityAPI:
             image_path, backend = await self.plugin.imagegen.generate(
                 prompt, refs, size,
                 model=str(request.get("model") or "").strip() or None,
-                provider=self.plugin.image_provider(),
+                provider=await self.plugin.image_provider(),
             )
         except Exception as exc:
             return {
