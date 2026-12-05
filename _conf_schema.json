@@ -132,6 +132,12 @@
     "description": "gpt-image 模型",
     "type": "string",
     "options": [
+      "gpt-image-2.6",
+      "gpt-image-2.6-flare",
+      "gpt-image-2.6-sunburst",
+      "gpt-image-2.5",
+      "gpt-image-2.5-flare",
+      "gpt-image-2.5-sunburst",
       "gpt-image-2",
       "gpt-image-1.5",
       "gpt-image-1",
@@ -140,7 +146,13 @@
       "qwen-image-3.0"
     ],
     "labels": [
-      "GPT Image 2（默认）",
+      "GPT Image 2.6",
+      "GPT Image 2.6 Flare",
+      "GPT Image 2.6 Sunburst",
+      "GPT Image 2.5",
+      "GPT Image 2.5 Flare",
+      "GPT Image 2.5 Sunburst",
+      "GPT Image 2（旧默认）",
       "GPT Image 1.5",
       "GPT Image 1",
       "Gemini 3.1 Flash Image",
