@@ -154,16 +154,46 @@ class AemeathVisualIdentityPlugin(Star):
         return jsonify({"ok": True, "provider_id": provider_id, "model": model})
 
     def provider_by_id(self, provider_id: str):
-        provider_id = str(provider_id or "").strip()
-        if not provider_id:
+        value = str(provider_id or "").strip()
+        if not value:
             return None
         getter = getattr(self.context, "get_provider_by_id", None)
-        if not callable(getter):
-            return None
+        candidates = [value]
+        if "/" in value:
+            candidates.append(value.rsplit("/", 1)[0])
+            candidates.append(value.split("/", 1)[0])
+        seen = set()
+        for candidate in candidates:
+            candidate = candidate.strip()
+            if not candidate or candidate in seen:
+                continue
+            seen.add(candidate)
+            if callable(getter):
+                try:
+                    provider = getter(candidate)
+                    if provider is not None:
+                        return provider
+                except Exception:
+                    pass
         try:
-            return getter(provider_id)
+            providers = list(self.context.get_all_providers() or [])
         except Exception:
-            return None
+            providers = []
+        for provider in providers:
+            try:
+                meta = provider.meta() if callable(getattr(provider, "meta", None)) else None
+                pid = str(
+                    getattr(meta, "id", "")
+                    or getattr(provider, "id", "")
+                    or (getattr(meta, "provider_id", "") if meta else "")
+                ).strip()
+                model = str(getattr(provider, "get_model", lambda: "")() or "").strip()
+                display = pid + ("/" + model if model else "")
+                if value in (pid, display) or value in candidates:
+                    return provider
+            except Exception:
+                continue
+        return None
 
     def vision_provider(self):
         return self.provider_by_id(str(self.config.get("vision_provider_id", "") or ""))
@@ -172,16 +202,7 @@ class AemeathVisualIdentityPlugin(Star):
         return self.provider_by_id(str(self.config.get("state_provider_id", "") or ""))
 
     def image_provider(self):
-        provider_id = str(self.config.get("gpt_image_provider_id", "") or "").strip()
-        if not provider_id:
-            return None
-        getter = getattr(self.context, "get_provider_by_id", None)
-        if not callable(getter):
-            return None
-        try:
-            return getter(provider_id)
-        except Exception:
-            return None
+        return self.provider_by_id(str(self.config.get("gpt_image_provider_id", "") or ""))
 
     def _lock(self, umo: str) -> asyncio.Lock:
         return self._locks.setdefault(umo, asyncio.Lock())
