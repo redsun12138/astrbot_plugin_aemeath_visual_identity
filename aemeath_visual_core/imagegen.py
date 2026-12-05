@@ -20,18 +20,19 @@ class ImageGenerator:
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-    async def generate(self, prompt: str, refs: list[Path], size: str = "") -> tuple[Path, str]:
+    async def generate(self, prompt: str, refs: list[Path], size: str = "",
+                       model: str | None = None) -> tuple[Path, str]:
         errors = []
         if self.config.get("gpt_image_enabled", True):
             try:
-                return await self._gpt(prompt, refs, size), "gpt-image-2"
+                return await self._gpt(prompt, refs, size, model=model), (model or "gpt-image-2")
             except Exception as exc:
-                errors.append(f"gpt-image-2: {exc}")
+                errors.append(f"gpt-image: {exc}")
         if self.config.get("qwen_image_enabled", True):
             try:
-                return await self._qwen(prompt, refs, size), "qwen-image-3.0"
+                return await self._qwen(prompt, refs, size, model=model), (model or "qwen-image-3.0")
             except Exception as exc:
-                errors.append(f"qwen-image-3.0: {exc}")
+                errors.append(f"qwen-image: {exc}")
         raise ImageGenerationError("所有生图后端都失败：" + " | ".join(errors))
 
     def _new_path(self, suffix: str = ".png") -> Path:
@@ -42,10 +43,10 @@ class ImageGenerator:
             folder = self.output_dir
         return folder / f"aemeath_{time.time_ns()}{suffix}"
 
-    async def _gpt(self, prompt: str, refs: list[Path], size: str) -> Path:
+    async def _gpt(self, prompt: str, refs: list[Path], size: str, model: str | None = None) -> Path:
         key = str(self.config.get("gpt_image_api_key", ""))
         base = str(self.config.get("gpt_image_base_url", "https://qacn.dashun9527.com/v1")).rstrip("/")
-        model = str(self.config.get("gpt_image_model", "gpt-image-2"))
+        model = str(model or self.config.get("gpt_image_model", "gpt-image-2"))
         size = size or str(self.config.get("image_size", "1024x1536"))
         if not key:
             raise ImageGenerationError("gpt-image API Key 未配置")
@@ -98,10 +99,10 @@ class ImageGenerator:
             "返回格式异常（没有 b64_json 或 url）: " + str(data)[:200]
         )
 
-    async def _qwen(self, prompt: str, refs: list[Path], size: str) -> Path:
+    async def _qwen(self, prompt: str, refs: list[Path], size: str, model: str | None = None) -> Path:
         key = str(self.config.get("qwen_image_api_key", ""))
         base = str(self.config.get("qwen_image_base_url", "https://dashscope.aliyuncs.com")).rstrip("/")
-        model = str(self.config.get("qwen_image_model", "qwen-image-3.0"))
+        model = str(model or self.config.get("qwen_image_model", "qwen-image-3.0"))
         size = (size or str(self.config.get("image_size", "1024x1536"))).lower().replace("x", "*")
         if not key:
             raise ImageGenerationError("qwen-image API Key 未配置")
