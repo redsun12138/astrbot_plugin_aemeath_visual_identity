@@ -42,24 +42,9 @@
     "default": true
   },
   "deepseek_context_enabled": {
-    "description": "用 DeepSeek 从会话上下文提取生活状态",
+    "description": "从会话上下文提取生活状态",
     "type": "bool",
     "default": true
-  },
-  "deepseek_base_url": {
-    "description": "DeepSeek Base URL",
-    "type": "string",
-    "default": "https://api.deepseek.com/v1"
-  },
-  "deepseek_api_key": {
-    "description": "DeepSeek API Key（用于上下文提取）",
-    "type": "string",
-    "default": ""
-  },
-  "deepseek_model": {
-    "description": "DeepSeek 模型",
-    "type": "string",
-    "default": "deepseek-chat"
   },
   "life_state_enabled": {
     "description": "读取 private_companion 的当前生活状态",
@@ -76,57 +61,19 @@
     "type": "int",
     "default": 30
   },
-  "vision_provider": {
-    "description": "视觉分析后端",
+  "vision_provider_id": {
+    "description": "视觉识别 Provider",
+    "hint": "从 AstrBot 已配置的多模态 Provider 中选择；它同时负责看图、参考图比对和场景规划。",
     "type": "string",
-    "options": ["claude", "mimo", "deepseek"],
-    "labels": ["Claude（细）", "MiMo（便宜）", "DeepSeek V4.1（多模态）"],
-    "default": "claude"
-  },
-  "deepseek_vision_base_url": {
-    "description": "DeepSeek 视觉 Base URL",
-    "type": "string",
-    "default": "https://api.deepseek.com/v1"
-  },
-  "deepseek_vision_api_key": {
-    "description": "DeepSeek 视觉 API Key",
-    "type": "string",
+    "_special": "select_provider",
     "default": ""
   },
-  "deepseek_vision_model": {
-    "description": "DeepSeek 视觉模型",
+  "state_provider_id": {
+    "description": "状态提取 Provider",
+    "hint": "从对话中提取活动/地点/穿搭。",
     "type": "string",
-    "default": "deepseek-v4.1-flash"
-  },
-  "claude_base_url": {
-    "description": "Claude 兼容 Base URL",
-    "type": "string",
-    "default": "https://qa.dashun9527.com"
-  },
-  "claude_api_key": {
-    "description": "Claude API Key",
-    "type": "string",
+    "_special": "select_provider",
     "default": ""
-  },
-  "claude_model": {
-    "description": "Claude 模型",
-    "type": "string",
-    "default": "claude-sonnet-4-5"
-  },
-  "mimo_base_url": {
-    "description": "MiMo Base URL",
-    "type": "string",
-    "default": "https://api.xiaomimimo.com/v1"
-  },
-  "mimo_api_key": {
-    "description": "MiMo API Key",
-    "type": "string",
-    "default": ""
-  },
-  "mimo_model": {
-    "description": "MiMo 模型",
-    "type": "string",
-    "default": "mimo-v2.6-flash"
   },
   "gpt_image_enabled": {
     "description": "启用 gpt-image-2",
