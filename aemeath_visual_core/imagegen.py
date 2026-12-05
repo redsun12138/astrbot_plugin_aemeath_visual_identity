@@ -21,11 +21,11 @@ class ImageGenerator:
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
     async def generate(self, prompt: str, refs: list[Path], size: str = "",
-                       model: str | None = None) -> tuple[Path, str]:
+                       model: str | None = None, provider=None) -> tuple[Path, str]:
         errors = []
         if self.config.get("gpt_image_enabled", True):
             try:
-                return await self._gpt(prompt, refs, size, model=model), (model or "gpt-image-2")
+                return await self._gpt(prompt, refs, size, model=model, provider=provider), (model or "gpt-image-2")
             except Exception as exc:
                 errors.append(f"gpt-image: {exc}")
         if self.config.get("qwen_image_enabled", True):
@@ -43,10 +43,23 @@ class ImageGenerator:
             folder = self.output_dir
         return folder / f"aemeath_{time.time_ns()}{suffix}"
 
-    async def _gpt(self, prompt: str, refs: list[Path], size: str, model: str | None = None) -> Path:
+    async def _gpt(self, prompt: str, refs: list[Path], size: str, model: str | None = None,
+                   provider=None) -> Path:
         key = str(self.config.get("gpt_image_api_key", ""))
         base = str(self.config.get("gpt_image_base_url", "https://qacn.dashun9527.com/v1")).rstrip("/")
         model = str(model or self.config.get("gpt_image_model", "gpt-image-2"))
+        if provider is not None:
+            try:
+                cfg = getattr(provider, "provider_config", None) or {}
+                key = str(cfg.get("api_key") or cfg.get("key") or key)
+                if isinstance(cfg.get("key"), list):
+                    key = str((cfg.get("key") or [""])[0])
+                base = str(cfg.get("api_base") or base).rstrip("/")
+                model = str(
+                    getattr(provider, "get_model", lambda: "")() or model
+                )
+            except Exception:
+                pass
         size = size or str(self.config.get("image_size", "1024x1536"))
         if not key:
             raise ImageGenerationError("gpt-image API Key 未配置")
