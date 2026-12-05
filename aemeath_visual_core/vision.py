@@ -35,6 +35,8 @@ class VisionService:
         provider = str(self.config.get("vision_provider", "claude")).lower()
         if provider == "mimo":
             text = await self._mimo(image, FEATURE_PROMPT)
+        elif provider == "deepseek":
+            text = await self._deepseek(image, FEATURE_PROMPT)
         else:
             text = await self._claude(image, FEATURE_PROMPT)
         return _extract_json(text)
@@ -48,6 +50,8 @@ class VisionService:
         provider = str(self.config.get("vision_provider", "claude")).lower()
         if provider == "mimo":
             text = await self._mimo_multi([image] + refs, prompt)
+        elif provider == "deepseek":
+            text = await self._deepseek_multi([image] + refs, prompt)
         else:
             text = await self._claude_multi([image] + refs, prompt)
         return _extract_json(text)
@@ -76,8 +80,62 @@ class VisionService:
             "只允许为画面补足姿势、镜头、光线和自然细节。"
             "服装可以是当前造型；姿势不要固定站立。"
         )
-        text = await self._mimo_text(prompt)
+        provider = str(self.config.get("vision_provider", "claude")).lower()
+        if provider == "deepseek":
+            text = await self._deepseek_text(prompt)
+        else:
+            text = await self._mimo_text(prompt)
         return _extract_json(text)
+
+    async def _deepseek_multi(self, images: list[Path], prompt: str) -> str:
+        key = str(self.config.get("deepseek_vision_api_key", ""))
+        base = str(self.config.get("deepseek_vision_base_url", "https://api.deepseek.com/v1")).rstrip("/")
+        model = str(self.config.get("deepseek_vision_model", "deepseek-v4.1-flash"))
+        if not key:
+            raise RuntimeError("DeepSeek 视觉 API Key 未配置")
+        content = []
+        for p in images:
+            b64 = base64.b64encode(p.read_bytes()).decode()
+            content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+        content.append({"type": "text", "text": prompt})
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": 1200,
+            "temperature": 0.1,
+        }
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        async with aiohttp.ClientSession() as session:
+            async with session.post(f"{base}/chat/completions", headers=headers, json=payload,
+                                    timeout=aiohttp.ClientTimeout(total=180)) as resp:
+                data = await resp.json(content_type=None)
+                if resp.status != 200:
+                    raise RuntimeError(f"DeepSeek vision HTTP {resp.status}: {str(data)[:200]}")
+        return str(data.get("choices", [{}])[0].get("message", {}).get("content", "") or "").strip()
+
+    async def _deepseek(self, image: Path, prompt: str) -> str:
+        return await self._deepseek_multi([image], prompt)
+
+    async def _deepseek_text(self, prompt: str) -> str:
+        key = str(self.config.get("deepseek_vision_api_key", ""))
+        base = str(self.config.get("deepseek_vision_base_url", "https://api.deepseek.com/v1")).rstrip("/")
+        model = str(self.config.get("deepseek_vision_model", "deepseek-v4.1-flash"))
+        if not key:
+            raise RuntimeError("DeepSeek 视觉 API Key 未配置")
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": 800,
+            "temperature": 0.4,
+        }
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        async with aiohttp.ClientSession() as session:
+            async with session.post(f"{base}/chat/completions", headers=headers, json=payload,
+                                    timeout=aiohttp.ClientTimeout(total=90)) as resp:
+                data = await resp.json(content_type=None)
+                if resp.status != 200:
+                    raise RuntimeError(f"DeepSeek text HTTP {resp.status}: {str(data)[:200]}")
+        return str(data.get("choices", [{}])[0].get("message", {}).get("content", "") or "").strip()
 
     async def _mimo_text(self, prompt: str) -> str:
         key = str(self.config.get("mimo_api_key", ""))
