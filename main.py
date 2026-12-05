@@ -1,4 +1,4 @@
-﻿"""爱弥斯视觉身份记忆与自主生图。"""
+"""爱弥斯视觉身份记忆与自主生图。"""
 from __future__ import annotations
 
 import asyncio
@@ -183,6 +183,26 @@ class AemeathVisualIdentityPlugin(Star):
             providers = list(self.context.get_all_providers() or [])
         except Exception:
             providers = []
+        manager = getattr(self.context, "provider_manager", None)
+        config_getter = getattr(manager, "get_provider_config_by_id", None)
+        if callable(config_getter):
+            for candidate in candidates:
+                try:
+                    config = config_getter(candidate, merged=True)
+                    if inspect.isawaitable(config):
+                        config = await config
+                    if isinstance(config, dict):
+                        from types import SimpleNamespace
+                        logger.info(
+                            "[aemeath_visual] Provider 配置表命中: %s keys=%s",
+                            candidate, sorted(config.keys())[:24],
+                        )
+                        return SimpleNamespace(
+                            provider_config=config,
+                            get_model=lambda cfg=config: cfg.get("model", ""),
+                        )
+                except Exception:
+                    continue
         for provider in providers:
             try:
                 meta = provider.meta() if callable(getattr(provider, "meta", None)) else None
