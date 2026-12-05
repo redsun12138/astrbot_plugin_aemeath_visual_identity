@@ -153,12 +153,60 @@ class AemeathVisualIdentityPlugin(Star):
             return jsonify({"ok": False, "error": str(exc)[:160]})
         return jsonify({"ok": True, "provider_id": provider_id, "model": model})
 
+    def _provider_from_cmd_config(self, value: str):
+        import json
+        from types import SimpleNamespace
+
+        path = self.data_dir.parents[1] / "cmd_config.json"
+        if not path.is_file():
+            return None
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            return None
+        providers = payload.get("provider")
+        sources = payload.get("provider_sources")
+        if not isinstance(providers, list):
+            return None
+        if not isinstance(sources, list):
+            sources = []
+        candidates = [value]
+        if "/" in value:
+            candidates.append(value.rsplit("/", 1)[0])
+            candidates.append(value.split("/", 1)[0])
+        for config in providers:
+            if not isinstance(config, dict):
+                continue
+            pid = str(config.get("id") or "").strip()
+            model = str(config.get("model") or "").strip()
+            display = pid + ("/" + model if model else "")
+            if value not in (pid, display) and value not in candidates:
+                continue
+            merged = dict(config)
+            source_id = str(config.get("provider_source_id") or "").strip()
+            for source in sources:
+                if isinstance(source, dict) and str(source.get("id") or "") == source_id:
+                    merged = {**source, **config}
+                    break
+            logger.info(
+                "[aemeath_visual] cmd_config 命中: %s source=%s keys=%s",
+                value, source_id, sorted(merged.keys())[:30],
+            )
+            return SimpleNamespace(
+                provider_config=merged,
+                get_model=lambda cfg=merged: cfg.get("model", ""),
+            )
+        return None
+
     async def provider_by_id(self, provider_id: str):
         import inspect
 
         value = str(provider_id or "").strip()
         if not value:
             return None
+        direct = self._provider_from_cmd_config(value)
+        if direct is not None:
+            return direct
         getter = getattr(self.context, "get_provider_by_id", None)
         candidates = [value]
         if "/" in value:
