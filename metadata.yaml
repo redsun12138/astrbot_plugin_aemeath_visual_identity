@@ -1,9 +1,14 @@
 name: astrbot_plugin_aemeath_visual_identity
 display_name: 爱弥斯·视觉身份
-version: 0.6.3
-desc: 爱弥斯视觉身份、主插件触发 aemeath_take_photo
+version: 0.6.7
+desc: 爱弥斯视觉身份、异步图片工具与 amo 状态字段
 author: redsun12138
 repo: https://github.com/redsun12138/astrbot_plugin_aemeath_visual_identity
 astrbot_version: ">=4.24.0"
 support_platforms:
   - aiocqhttp
+views:
+  - name: image-settings
+    target: plugin_page
+    title: 生图设置
+    description: 选择生图 Provider 和模型
