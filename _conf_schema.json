@@ -79,9 +79,24 @@
   "vision_provider": {
     "description": "视觉分析后端",
     "type": "string",
-    "options": ["claude", "mimo"],
-    "labels": ["Claude（细）", "MiMo（便宜）"],
+    "options": ["claude", "mimo", "deepseek"],
+    "labels": ["Claude（细）", "MiMo（便宜）", "DeepSeek V4.1（多模态）"],
     "default": "claude"
+  },
+  "deepseek_vision_base_url": {
+    "description": "DeepSeek 视觉 Base URL",
+    "type": "string",
+    "default": "https://api.deepseek.com/v1"
+  },
+  "deepseek_vision_api_key": {
+    "description": "DeepSeek 视觉 API Key",
+    "type": "string",
+    "default": ""
+  },
+  "deepseek_vision_model": {
+    "description": "DeepSeek 视觉模型",
+    "type": "string",
+    "default": "deepseek-v4.1-flash"
   },
   "claude_base_url": {
     "description": "Claude 兼容 Base URL",
