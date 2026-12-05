@@ -208,6 +208,9 @@ class AemeathVisualIdentityPlugin(Star):
             value = getattr(manager, attr, None) if manager is not None else None
             if isinstance(value, list):
                 raw_configs.extend(value)
+        source_configs = getattr(manager, "provider_sources_config", None) if manager is not None else None
+        if not isinstance(source_configs, list):
+            source_configs = []
         for config in raw_configs:
             if not isinstance(config, dict):
                 continue
@@ -215,14 +218,32 @@ class AemeathVisualIdentityPlugin(Star):
             model = str(config.get("model") or "").strip()
             display = pid + ("/" + model if model else "")
             if value in (pid, display) or value in candidates:
+                merged = dict(config)
+                source_id = str(config.get("provider_source_id") or "").strip()
+                if source_id and not any(
+                    isinstance(source, dict) and str(source.get("id") or "") == source_id
+                    for source in source_configs
+                ):
+                    try:
+                        import json
+                        cmd_config = self.data_dir.parents[1] / "cmd_config.json"
+                        payload = json.loads(cmd_config.read_text(encoding="utf-8-sig"))
+                        source_configs = list(payload.get("provider_sources") or [])
+                    except Exception:
+                        source_configs = []
+                if source_id:
+                    for source in source_configs:
+                        if isinstance(source, dict) and str(source.get("id") or "") == source_id:
+                            merged = {**source, **config}
+                            break
                 from types import SimpleNamespace
                 logger.info(
-                    "[aemeath_visual] Provider 配置数组命中: %s keys=%s",
-                    value, sorted(config.keys())[:24],
+                    "[aemeath_visual] Provider 配置数组命中: %s source=%s keys=%s",
+                    value, source_id, sorted(merged.keys())[:30],
                 )
                 return SimpleNamespace(
-                    provider_config=config,
-                    get_model=lambda cfg=config: cfg.get("model", ""),
+                    provider_config=merged,
+                    get_model=lambda cfg=merged: cfg.get("model", ""),
                 )
         for provider in providers:
             try:
