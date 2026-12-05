@@ -144,9 +144,10 @@
     "default": ""
   },
   "gpt_image_provider_id": {
-    "description": "生图模型来源 Provider ID",
-    "hint": "在插件页面「生图设置」里选择；这里只保存，不手填。",
+    "description": "生图模型来源 Provider",
+    "hint": "从 AstrBot 已配置 Provider 中选择；模型在下面选择。",
     "type": "string",
+    "_special": "select_provider",
     "default": ""
   },
   "gpt_image_model": {
