@@ -143,6 +143,12 @@
     "type": "string",
     "default": ""
   },
+  "gpt_image_provider_id": {
+    "description": "生图模型来源 Provider ID",
+    "hint": "在插件页面「生图设置」里选择；这里只保存，不手填。",
+    "type": "string",
+    "default": ""
+  },
   "gpt_image_model": {
     "description": "gpt-image 模型",
     "type": "string",
