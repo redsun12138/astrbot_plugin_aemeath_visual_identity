@@ -131,6 +131,22 @@
   "gpt_image_model": {
     "description": "gpt-image 模型",
     "type": "string",
+    "options": [
+      "gpt-image-2",
+      "gpt-image-1.5",
+      "gpt-image-1",
+      "gemini-3.1-flash-image",
+      "gemini-2.5-flash-image",
+      "qwen-image-3.0"
+    ],
+    "labels": [
+      "GPT Image 2（默认）",
+      "GPT Image 1.5",
+      "GPT Image 1",
+      "Gemini 3.1 Flash Image",
+      "Gemini 2.5 Flash Image",
+      "Qwen Image 3.0"
+    ],
     "default": "gpt-image-2"
   },
   "qwen_image_enabled": {
