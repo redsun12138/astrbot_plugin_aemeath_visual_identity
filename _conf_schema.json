@@ -76,79 +76,21 @@
     "default": ""
   },
   "gpt_image_enabled": {
-    "description": "启用 gpt-image-2",
+    "description": "启用 gpt-image 生图",
     "type": "bool",
     "default": true
   },
-  "gpt_image_base_url": {
-    "description": "gpt-image Base URL",
-    "type": "string",
-    "default": "https://qacn.dashun9527.com/v1"
-  },
-  "gpt_image_api_key": {
-    "description": "gpt-image API Key",
-    "type": "string",
-    "default": ""
-  },
   "gpt_image_provider_id": {
     "description": "生图模型来源 Provider",
-    "hint": "从 AstrBot 已配置 Provider 中选择；模型在下面选择。",
+    "hint": "从 AstrBot 已配置 Provider 中选择；base_url、key、模型都从该条目读取。",
     "type": "string",
     "_special": "select_provider",
     "default": ""
-  },
-  "gpt_image_model": {
-    "description": "gpt-image 模型",
-    "type": "string",
-    "options": [
-      "gpt-image-2.6",
-      "gpt-image-2.6-flare",
-      "gpt-image-2.6-sunburst",
-      "gpt-image-2.5",
-      "gpt-image-2.5-flare",
-      "gpt-image-2.5-sunburst",
-      "gpt-image-2",
-      "gpt-image-1.5",
-      "gpt-image-1",
-      "gemini-3.1-flash-image",
-      "gemini-2.5-flash-image",
-      "qwen-image-3.0"
-    ],
-    "labels": [
-      "GPT Image 2.6",
-      "GPT Image 2.6 Flare",
-      "GPT Image 2.6 Sunburst",
-      "GPT Image 2.5",
-      "GPT Image 2.5 Flare",
-      "GPT Image 2.5 Sunburst",
-      "GPT Image 2（旧默认）",
-      "GPT Image 1.5",
-      "GPT Image 1",
-      "Gemini 3.1 Flash Image",
-      "Gemini 2.5 Flash Image",
-      "Qwen Image 3.0"
-    ],
-    "default": "gpt-image-2"
   },
   "qwen_image_enabled": {
     "description": "启用 qwen-image 回退",
     "type": "bool",
     "default": true
-  },
-  "qwen_image_base_url": {
-    "description": "qwen-image Base URL",
-    "type": "string",
-    "default": "https://dashscope.aliyuncs.com"
-  },
-  "qwen_image_api_key": {
-    "description": "qwen-image API Key",
-    "type": "string",
-    "default": ""
-  },
-  "qwen_image_model": {
-    "description": "qwen-image 模型",
-    "type": "string",
-    "default": "qwen-image-3.0"
   },
   "image_size": {
     "description": "生图尺寸",
