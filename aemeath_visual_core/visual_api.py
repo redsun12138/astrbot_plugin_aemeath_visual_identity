@@ -114,7 +114,9 @@ class VisualIdentityAPI:
             }
         try:
             image_path, backend = await self.plugin.imagegen.generate(
-                prompt, refs, size, model=str(request.get("model") or "").strip() or None
+                prompt, refs, size,
+                model=str(request.get("model") or "").strip() or None,
+                provider=self.plugin.image_provider(),
             )
         except Exception as exc:
             return {
