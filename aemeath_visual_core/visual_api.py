@@ -33,6 +33,9 @@ class VisualIdentityAPI:
             "location": request.get("location") or "",
             "outfit": request.get("outfit") or "",
             "mood": request.get("emotion") or request.get("mood") or "",
+            "time": request.get("time") or "",
+            "weather": request.get("weather") or "",
+            "health": request.get("health") or "",
         }
         session_key = str(
             request.get("session_key") or request.get("umo") or request.get("origin_key") or ""
@@ -110,7 +113,9 @@ class VisualIdentityAPI:
                 "metadata": {},
             }
         try:
-            image_path, backend = await self.plugin.imagegen.generate(prompt, refs, size)
+            image_path, backend = await self.plugin.imagegen.generate(
+                prompt, refs, size, model=str(request.get("model") or "").strip() or None
+            )
         except Exception as exc:
             return {
                 "handled": True,
